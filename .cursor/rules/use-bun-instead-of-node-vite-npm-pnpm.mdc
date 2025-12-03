@@ -1,0 +1,195 @@
+---
+description: Project conventions for DataSalud monorepo using Bun
+globs: "*.ts, *.tsx, *.html, *.css, *.js, *.jsx, package.json"
+alwaysApply: true
+---
+
+# DataSalud Project Conventions
+
+This is a Bun workspaces monorepo with a React frontend and Hono backend.
+
+## Project Structure
+
+```
+datasalud/
+├── packages/
+│   ├── backend/      # @datasalud/backend - Hono API server
+│   └── frontend/     # @datasalud/frontend - React + Vite frontend
+├── package.json      # Root workspace configuration
+└── bun.lock
+```
+
+## Package Manager
+
+Always use Bun instead of npm/yarn/pnpm:
+
+- `bun install` instead of `npm install`
+- `bun add <package>` instead of `npm install <package>`
+- `bun run <script>` instead of `npm run <script>`
+- `bun <file>` instead of `node <file>` or `ts-node <file>`
+- `bun test` instead of `jest` or `vitest`
+- Bun automatically loads `.env` files, don't use `dotenv`
+
+## Frontend (packages/frontend)
+
+The frontend uses **Vite** (rolldown-vite) with React. Run with:
+
+```sh
+bun run dev:frontend  # from root
+# or
+cd packages/frontend && bun run dev
+```
+
+### Stack
+
+- **Vite** - Build tool and dev server
+- **React 19** - UI framework
+- **TanStack Router** - File-based routing with type safety
+- **TanStack Query** - Server state management
+- **Mantine** - UI component library
+
+### Routing (TanStack Router)
+
+Routes are file-based in `src/routes/`:
+
+```
+src/routes/
+├── __root.tsx      # Root layout (wraps all routes)
+├── index.tsx       # / route
+├── about.tsx       # /about route
+└── posts/
+    ├── index.tsx   # /posts route
+    └── $postId.tsx # /posts/:postId dynamic route
+```
+
+Create new routes:
+
+```tsx
+// src/routes/example.tsx
+import { createFileRoute } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/example')({
+  component: ExamplePage,
+})
+
+function ExamplePage() {
+  return <div>Example</div>
+}
+```
+
+### Data Fetching (TanStack Query)
+
+Use `queryOptions` and access `queryClient` via router context:
+
+```tsx
+import { createFileRoute } from '@tanstack/react-router'
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
+
+const postsQuery = queryOptions({
+  queryKey: ['posts'],
+  queryFn: () => fetch('/api/posts').then((r) => r.json()),
+})
+
+export const Route = createFileRoute('/posts')({
+  loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery),
+  component: PostsPage,
+})
+
+function PostsPage() {
+  const { data } = useSuspenseQuery(postsQuery)
+  return <div>{JSON.stringify(data)}</div>
+}
+```
+
+### UI Components (Mantine)
+
+Use Mantine components for UI:
+
+```tsx
+import { Button, Container, Text, Stack } from '@mantine/core'
+
+function MyComponent() {
+  return (
+    <Container>
+      <Stack>
+        <Text>Hello!</Text>
+        <Button>Click me</Button>
+      </Stack>
+    </Container>
+  )
+}
+```
+
+## Backend (packages/backend)
+
+The backend uses **Hono** - a lightweight web framework. Run with:
+
+```sh
+bun run dev:backend  # from root
+# or
+cd packages/backend && bun run dev
+```
+
+### API Routes
+
+```ts
+import { Hono } from 'hono'
+
+const app = new Hono()
+
+app.get('/', (c) => c.text('Hello!'))
+
+app.get('/api/users/:id', (c) => {
+  const id = c.req.param('id')
+  return c.json({ id })
+})
+
+export default app
+```
+
+### Bun APIs (for backend)
+
+Prefer Bun's built-in APIs:
+
+- `Bun.file()` over `fs.readFile/writeFile`
+- `bun:sqlite` over `better-sqlite3`
+- `Bun.sql` for Postgres over `pg`
+- `Bun.redis` for Redis over `ioredis`
+- `Bun.$\`command\`` over `execa`
+
+## Testing
+
+Use Bun's built-in test runner:
+
+```ts
+import { test, expect } from 'bun:test'
+
+test('example', () => {
+  expect(1 + 1).toBe(2)
+})
+```
+
+Run tests:
+
+```sh
+bun test
+```
+
+## Adding Dependencies
+
+Add to a specific workspace:
+
+```sh
+cd packages/frontend
+bun add @mantine/core
+```
+
+Add workspace dependency:
+
+```json
+{
+  "dependencies": {
+    "@datasalud/shared": "workspace:*"
+  }
+}
+```

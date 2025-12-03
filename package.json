@@ -1,0 +1,10 @@
+{
+  "name": "datasalud",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev:backend": "bun run --filter @datasalud/backend dev",
+    "dev:frontend": "bun run --filter @datasalud/frontend dev",
+    "build:frontend": "bun run --filter @datasalud/frontend build"
+  }
+}
